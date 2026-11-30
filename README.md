@@ -449,6 +449,7 @@ The active item load order is:
 - Binds Up/Down and `Ctrl+P`/`Ctrl+N` to history search, and `Ctrl+F` to accept autosuggestions.
 - Stores history in `~/.zhistory`, shares history, expires duplicates first, ignores duplicates, and verifies history expansion.
 - Aliases `ls` to `eza --icons=always`, `cd` to `z` when zoxide is available, includes a `sync-wez` helper to copy the live WezTerm config back to this repo, and exposes `t7-eject` for the external disk eject helper.
+- Prints a blank line between a command and its output (`preexec` hook). Powerlevel10k's `PROMPT_ADD_NEWLINE=true` adds the gap before the next prompt, so each command reads as its own block. Remove the hook at the bottom of `.zshrc` if it feels too airy.
 - Configures NVM, OpenJDK on macOS, Bun on Linux/WSL, and a Linux/WSL `claude-mem` helper.
 
 ### Tmux
@@ -462,6 +463,7 @@ The active item load order is:
 - Attach with current pane path: `prefix Option+c`.
 - Mouse support is enabled.
 - Copy mode uses vi keys: `v` starts selection and `y` copies.
+- Copy mode `[` / `]`: jump to the previous/next command by searching for the `❯` prompt character (tmux 3.4 has no native prompt jumping, and swallows OSC 133, so WezTerm's semantic-zone jumping can't work inside tmux). Enter copy mode with `prefix [`, press `[` to hop back through commands, `n`/`N` to continue.
 - Escape time is reduced for fast Neovim mode switching.
 - Plugins: TPM, vim-tmux-navigator, tmux-resurrect, tmux-continuum, and tmux-powerkit.
 - Resurrect captures pane contents; continuum automatic restore is off; `prefix Ctrl+R` restores manually.
@@ -469,6 +471,7 @@ The active item load order is:
 ### WezTerm
 
 - Uses a custom dark blue/green palette with MesloLGS Nerd Font Mono.
+- Adds window padding, 20,000 lines of scrollback, a steady cursor, and no audible bell.
 - Hides the tab bar, keeps resize-only window decorations, and uses 95% opacity.
 - macOS uses font size 16 and background blur 10; other platforms use font size 12.
 - Windows defaults to the `WSL:Ubuntu` domain.

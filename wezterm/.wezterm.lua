@@ -40,6 +40,12 @@ config.window_background_opacity = 0.95
 
 config.skip_close_confirmation_for_processes_named = {}
 
+-- breathing room + deeper history
+config.window_padding = { left = 12, right = 12, top = 10, bottom = 6 }
+config.scrollback_lines = 20000
+config.cursor_blink_rate = 0
+config.audible_bell = "Disabled"
+
 -- macOS-specific settings
 if wezterm.target_triple == "x86_64-apple-darwin" or wezterm.target_triple == "aarch64-apple-darwin" then
   set_font({

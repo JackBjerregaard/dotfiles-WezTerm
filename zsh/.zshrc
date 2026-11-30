@@ -244,9 +244,20 @@ if (( ! IS_LINUX_TTY )); then
   [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 fi
 
+# nvm, lazy-loaded (sourcing nvm.sh costs ~1s per shell). The default node's bin
+# is put on PATH directly so node/npm/npx work instantly; `nvm` loads on first use.
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+if [[ -s "$NVM_DIR/nvm.sh" ]]; then
+  _nvm_default_bin=("$NVM_DIR"/versions/node/v20.*/bin(N[-1]))
+  [[ -n "$_nvm_default_bin" ]] && export PATH="$_nvm_default_bin:$PATH"
+  unset _nvm_default_bin
+  nvm() {
+    unset -f nvm
+    \. "$NVM_DIR/nvm.sh"
+    [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+    nvm "$@"
+  }
+fi
 
 if [[ "$OSTYPE" == "darwin"* ]]; then
   # Homebrew OpenJDK
@@ -276,3 +287,32 @@ fi
 
 # .NET MAUI iOS simulator shortcuts
 alias runmaui17pm="dotnet build -t:Run -f net10.0-ios -p:_DeviceName=:v2:udid=F03379E0-DA04-45D7-8505-6D54A3046859"
+
+# >>> Codex installer >>>
+export PATH="/home/jgsb/.local/bin:$PATH"
+# <<< Codex installer <<<
+
+# opencode
+export PATH=/home/jgsb/.opencode/bin:$PATH
+
+# OpenCode secrets that only exist as Windows user env vars (Feniks token, Azure DevOps PAT).
+# Read them in one PowerShell call, only for vars not already set (skipped entirely once WSLENV shares them).
+_oc_missing=()
+for _v in FENIKS_API_KEY AZURE_DEVOPS_LOCAL_MCP_PAT; do
+  [[ -z "${(P)_v}" ]] && _oc_missing+=("$_v")
+done
+if (( ${#_oc_missing} )); then
+  # stdin from /dev/null + timeout: in a tmux pane the old `< <(powershell.exe ...)` got
+  # suspended (SIGTTIN) and the pane hung forever.
+  _oc_out="$(timeout 10 powershell.exe -NoProfile -Command "'${(j:,:)_oc_missing}'.Split(',') | ForEach-Object { \$_ + '=' + [Environment]::GetEnvironmentVariable(\$_,'User') }" </dev/null 2>/dev/null | tr -d '\r')"
+  while IFS='=' read -r _k _val; do
+    [[ -n "$_k" && -n "$_val" ]] && export "$_k=$_val"
+  done <<< "$_oc_out"
+  unset _oc_out
+fi
+unset _oc_missing _v _k _val
+
+# Blank line between the command you ran and its output
+autoload -Uz add-zsh-hook
+_blank_line_before_output() { print }
+add-zsh-hook preexec _blank_line_before_output
