@@ -9,8 +9,8 @@ fi
 # 2. ENVIRONMENT & PATH
 # =============================================================================
 export ZSH="$HOME/.oh-my-zsh"
-export LANG=C.utf8
-export LC_ALL=C.utf8
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
 
 IS_LINUX_TTY=0
 [[ "$TERM" == "linux" ]] && IS_LINUX_TTY=1
