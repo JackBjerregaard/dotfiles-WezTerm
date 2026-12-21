@@ -289,7 +289,7 @@ and mirror.
 The old configuration is in git history. To go back:
 
 ```sh
-cd ~/dotfiles
+cd ~/.dotfiles
 git log --oneline                      # find the commit before this migration
 git checkout <commit> -- yabai skhd scripts KEYBINDS.md README.md
 stow -D -t "$HOME" aerospace

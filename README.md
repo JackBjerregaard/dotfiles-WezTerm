@@ -29,8 +29,8 @@ Terminal and system configuration managed with [GNU Stow](https://www.gnu.org/so
 Clone the repo and run the install script — it auto-detects your OS:
 
 ```bash
-git clone https://github.com/JackBjerregaard/dotfiles-WezTerm.git ~/dotfiles
-cd ~/dotfiles
+git clone https://github.com/JackBjerregaard/dotfiles-WezTerm.git ~/.dotfiles
+cd ~/.dotfiles
 ./scripts/install.sh
 ```
 
@@ -115,7 +115,7 @@ wsl --install
 **WezTerm on Windows:** WezTerm runs natively on Windows and reads `~/.wezterm.lua` from your WSL2 home. After stowing in WSL2, symlink or copy the config to Windows:
 ```bash
 # From inside WSL2 — links into the Windows user profile
-ln -sf ~/dotfiles/wezterm/.wezterm.lua /mnt/c/Users/<YourWindowsUsername>/.wezterm.lua
+ln -sf ~/.dotfiles/wezterm/.wezterm.lua /mnt/c/Users/<YourWindowsUsername>/.wezterm.lua
 ```
 
 > Window management tools (aerospace, sketchybar) are macOS-only.
@@ -169,7 +169,7 @@ git clone git@github.com:JackBjerregaard/neovim-config.git ~/.config/nvim
 
 **6. Stow configs:**
 ```bash
-cd ~/dotfiles
+cd ~/.dotfiles
 
 # macOS — all configs:
 stow zsh tmux wezterm aerospace sketchybar karabiner wallpapers
@@ -421,7 +421,7 @@ Carried over honestly from the migration:
 
 ### SketchyBar
 
-Config lives at `~/.config/sketchybar/sketchybarrc` (managed from `~/dotfiles/sketchybar/.config/sketchybar/`).
+Config lives at `~/.config/sketchybar/sketchybarrc` (managed from `~/.dotfiles/sketchybar/.config/sketchybar/`).
 
 Active widgets: spaces with app icons, focused app name, focused window title, DND, weather, volume, battery, calendar, and clock.
 

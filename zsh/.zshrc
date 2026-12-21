@@ -183,10 +183,13 @@ if (( IS_LINUX_TTY )) || ! command -v eza >/dev/null 2>&1; then
 else
   alias ls="eza --icons=always"
 fi
-alias sync-wez="cp ~/.wezterm.lua ~/dotfiles/wezterm/.wezterm.lua && echo '✓ WezTerm config synced to dotfiles'"
-alias restart-dots="$HOME/dotfiles/scripts/restart-macos-ui.sh"
-alias restart-wm="$HOME/dotfiles/scripts/restart-macos-ui.sh"
-alias t7-eject="$HOME/dotfiles/scripts/t7-eject.sh"
+# Dotfiles repo: ~/.dotfiles, falling back to the older ~/dotfiles location
+export DOTFILES="$HOME/.dotfiles"
+[[ -d "$DOTFILES" ]] || DOTFILES="$HOME/dotfiles"
+alias sync-wez="cp ~/.wezterm.lua \"\$DOTFILES/wezterm/.wezterm.lua\" && echo '✓ WezTerm config synced to dotfiles'"
+alias restart-dots="\"\$DOTFILES/scripts/restart-macos-ui.sh\""
+alias restart-wm="\"\$DOTFILES/scripts/restart-macos-ui.sh\""
+alias t7-eject="\"\$DOTFILES/scripts/t7-eject.sh\""
 
 # --- RISC-V Toolchain (CompSys) ---
 if [[ "$OSTYPE" == "darwin"* ]]; then
