@@ -98,13 +98,6 @@ setup_linux() {
     arch)
       sudo pacman -Syu --needed git zsh tmux stow curl wget base-devel
       ;;
-    ubuntu | debian)
-      sudo apt update -q
-      sudo apt install -y git zsh tmux stow curl wget build-essential
-
-      install_brew
-      brew install neovim eza zoxide bat node jq
-      ;;
     *)
       warn "Unsupported Linux distro '$linux_id' — install packages manually, then stow configs"
       ;;
@@ -214,6 +207,14 @@ start_macos_services() {
 
 main() {
   info "Dotfiles directory: $DOTFILES_DIR"
+
+  # Debian/Ubuntu (and WSL) use the Ansible playbook, which covers everything
+  # below plus the Ubuntu-specific fixes.
+  if [[ "$OS" == "linux" || "$OS" == "wsl" ]]; then
+    case "$(detect_linux_id)" in
+      ubuntu | debian) DOTFILES_DIR="$DOTFILES_DIR" exec "$DOTFILES_DIR/ansible/bootstrap.sh" "$@" ;;
+    esac
+  fi
 
   case "$OS" in
     macos)          setup_macos ;;

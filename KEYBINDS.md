@@ -140,9 +140,7 @@ Config files:
 - `scripts/restart-macos-ui.sh`
 
 There is no separate hotkey daemon. AeroSpace handles its own key binding, so
-the whole macOS window-management setup is one TOML file. See
-[`MIGRATION-yabai-to-aerospace.md`](MIGRATION-yabai-to-aerospace.md) for what
-this replaced and why.
+the whole macOS window-management setup is one TOML file.
 
 > **Why every `hyper` bind is listed once but written twice in the config.**
 > Karabiner maps held Caps Lock to `shift + ctrl + alt + cmd` (four modifiers),

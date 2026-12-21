@@ -15,18 +15,26 @@ Terminal and system configuration managed with [GNU Stow](https://www.gnu.org/so
 | `linux/` | Linux XDG defaults such as browser/application associations |
 | `hypr/` | Linux Hyprland compositor config, window-management keybinds, monitor profiles, helper scripts |
 | `waybar/` | Linux Waybar status bar config and styling |
-| `scripts/` | Bootstrap installer, npm global installer, app/disk helper scripts |
+| `ansible/` | Linux setup playbook: zsh, tmux, Neovim, WezTerm, for this machine or many servers (see [`ansible/README.md`](ansible/README.md)) |
+| `scripts/` | macOS installer, npm global installer, app/disk helper scripts |
 | `wallpapers/` | Wallpaper collections stowed into `~/Pictures/Wallpapers` |
 | `packages/` | Optional Arch package reference lists for recreating a similar desktop |
 | `npm-global-packages.txt` | Global npm packages installed by `scripts/install-npm-globals.sh` |
 | `KEYBINDS.md` | Cross-platform keybind cheatsheet for macOS/AeroSpace and Linux/Hyprland |
-| `MIGRATION-yabai-to-aerospace.md` | Why the macOS window manager changed, and the full yabai → AeroSpace mapping |
 
 ---
 
 ## Quick Start
 
-Clone the repo and run the install script — it auto-detects your OS:
+**Debian / Ubuntu (and WSL):** run the Ansible bootstrap. Add `--desktop` for
+WezTerm, the Nerd Font and .NET. To set up other servers from your laptop, see
+[`ansible/README.md`](ansible/README.md).
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/JackBjerregaard/dotfiles-WezTerm/main/ansible/bootstrap.sh | bash
+```
+
+**macOS and Arch:** clone the repo and run the install script:
 
 ```bash
 git clone https://github.com/JackBjerregaard/dotfiles-WezTerm.git ~/.dotfiles
@@ -80,22 +88,8 @@ cd /tmp/SbarLua && make install
 sudo pacman -Syu --needed git zsh tmux stow curl wget base-devel
 ```
 
-**Debian / Ubuntu:**
-```bash
-sudo apt update
-sudo apt install -y git zsh tmux stow curl wget build-essential
-```
-
-**Install Homebrew for Linux on Debian / Ubuntu** (recommended — provides newer tool versions):
-```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-```
-
-**Install tools via brew on Debian / Ubuntu:**
-```bash
-brew install neovim eza zoxide bat node jq
-```
+**Debian / Ubuntu:** use the Ansible playbook from [Quick Start](#quick-start).
+It handles everything below, plus the Ubuntu-specific fixes, so skip the manual steps.
 
 Continue to [Common Setup](#common-setup).
 
@@ -226,8 +220,7 @@ enough.
 > yabai and skhd were launchd agents whose `--stop-service` ran
 > `launchctl disable`, writing to a persistent override database that survived
 > reboots — one stray keypress left the window manager dead indefinitely with no
-> visible error. See
-> [`MIGRATION-yabai-to-aerospace.md`](MIGRATION-yabai-to-aerospace.md).
+> visible error.
 
 The install script also applies this macOS default:
 
@@ -358,9 +351,7 @@ Hyprland terminology:
 ## Window Management (macOS)
 
 The macOS desktop is managed by **AeroSpace**, an i3-style tiling window manager
-that works with SIP enabled. It replaced yabai + skhd; see
-[`MIGRATION-yabai-to-aerospace.md`](MIGRATION-yabai-to-aerospace.md) for the
-reasoning and the complete keybind mapping.
+that works with SIP enabled. It replaced yabai + skhd.
 
 The setup is now:
 
@@ -482,7 +473,7 @@ The active item load order is:
 
 ## Scripts
 
-- `scripts/install.sh`: detects macOS, Linux, or WSL; installs packages; installs Oh My Zsh, Powerlevel10k, TPM, zsh-vi-mode, and the external Neovim config; stows configs; installs tmux plugins and npm globals; sets zsh as the default shell; and starts macOS services.
+- `scripts/install.sh`: macOS installer. Installs Homebrew packages and casks, SbarLua, Oh My Zsh, Powerlevel10k, TPM, zsh-vi-mode and the Neovim config; stows configs; installs tmux plugins and npm globals; sets zsh as the default shell; applies macOS defaults and starts AeroSpace and SketchyBar. On Linux or WSL it runs `ansible/bootstrap.sh` instead.
 - `scripts/restart-macos-ui.sh`: reloads the AeroSpace config (starting AeroSpace first if it is not running) and reloads SketchyBar. Bound to `ctrl + alt + r`, and aliased to `restart-dots` / `restart-wm`.
 - `packages/arch-pacman.txt`: optional native Arch package reference list.
 - `packages/arch-aur.txt`: optional AUR package reference list.
@@ -494,16 +485,6 @@ Global npm packages currently listed:
 
 - `@openai/codex`
 - `tree-sitter-cli`
-
----
-
-## RISC-V Helpers
-
-- `rv32-gcc`: wraps `riscv64-unknown-elf-gcc -march=rv32im -mabi=ilp32 -O1 -nostartfiles -nostdlib`
-- `riscv-objdump`: disassembles with source (`-d -S`); points to the Homebrew toolchain on macOS and the CompSys toolchain on Linux/WSL
-- `riscv-sim` (Linux/WSL only): runs the CompSys simulator binary
-- `riscv-run <elf> [args…]` (Linux/WSL only): convenience wrapper around `riscv-sim`
-- `rars`: launches the correct RARS jar for each OS
 
 ---
 

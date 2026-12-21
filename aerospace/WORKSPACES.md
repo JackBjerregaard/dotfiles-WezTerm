@@ -1,9 +1,7 @@
 # AeroSpace workspaces
 
 How workspaces behave in this setup, and how to triage them when something looks
-wrong. Replaces the old `yabai/SPACES.md`; the historical yabai/SIP findings it
-contained are preserved in
-[`../MIGRATION-yabai-to-aerospace.md`](../MIGRATION-yabai-to-aerospace.md).
+wrong. Replaces the old `yabai/SPACES.md`.
 
 ## The model
 
