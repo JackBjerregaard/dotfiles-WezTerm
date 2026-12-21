@@ -1,0 +1,47 @@
+---
+# The zshrc puts ~/.npm-global/bin on PATH.
+- name: Read the npm global prefix
+  ansible.builtin.command: npm config get prefix
+  register: npm_prefix
+  changed_when: false
+
+- name: Set the npm global prefix to ~/.npm-global
+  ansible.builtin.command: npm config set prefix "{{ home_dir }}/.npm-global"
+  when: npm_prefix.stdout != home_dir ~ '/.npm-global'
+  changed_when: true
+
+- name: Read the npm package list from the dotfiles repo
+  ansible.builtin.slurp:
+    src: "{{ dotfiles_dir }}/npm-global-packages.txt"
+  register: npm_list_file
+
+- name: List installed npm globals
+  ansible.builtin.command: npm ls -g --depth=0 --json
+  register: npm_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install missing npm globals
+  vars:
+    wanted: "{{ npm_list_file.content | b64decode | split('\n')
+                | map('regex_replace', '#.*', '') | map('trim') | select | list }}"
+    have: "{{ ((npm_installed.stdout or '{}') | from_json).dependencies | default({}) | list }}"
+  ansible.builtin.command:
+    argv: "{{ ['npm', 'install', '-g'] + (wanted | difference(have)) }}"
+  when: wanted | difference(have) | length > 0
+  changed_when: true
+
+# Go defaults to ~/go; keep it under XDG data instead. `go env -w` writes
+# ~/.config/go/env, which Go reads itself, so no shell config is needed.
+- name: Read GOPATH
+  ansible.builtin.command: go env GOPATH
+  register: go_path
+  changed_when: false
+  when: toolchain_go | bool
+
+- name: Put GOPATH under ~/.local/share/go
+  ansible.builtin.command: go env -w GOPATH="{{ home_dir }}/.local/share/go"
+  when:
+    - toolchain_go | bool
+    - go_path.stdout != home_dir ~ '/.local/share/go'
+  changed_when: true

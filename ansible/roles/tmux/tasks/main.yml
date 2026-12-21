@@ -1,0 +1,12 @@
+---
+- name: Install the tmux plugin manager
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tpm.git
+    dest: "{{ home_dir }}/.tmux/plugins/tpm"
+    depth: 1
+    update: false
+
+- name: Install tmux plugins
+  ansible.builtin.command: "{{ home_dir }}/.tmux/plugins/tpm/bin/install_plugins"
+  register: tmux_plugins
+  changed_when: "'download success' in tmux_plugins.stdout"

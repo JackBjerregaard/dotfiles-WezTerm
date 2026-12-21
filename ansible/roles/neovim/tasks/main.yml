@@ -1,0 +1,122 @@
+---
+# apt's Neovim is too old for this config, so install the official release.
+- name: Create the Neovim install directory
+  ansible.builtin.file:
+    path: "{{ nvim_install_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Install Neovim {{ nvim_version }}
+  ansible.builtin.unarchive:
+    src: "https://github.com/neovim/neovim/releases/download/{{ nvim_version }}/nvim-linux-{{ nvim_arch }}.tar.gz"
+    dest: "{{ nvim_install_dir }}"
+    remote_src: true
+    extra_opts: [--strip-components=1]
+    creates: "{{ nvim_install_dir }}/bin/nvim"
+
+- name: Link nvim into ~/.local/bin
+  ansible.builtin.file:
+    src: "{{ nvim_install_dir }}/bin/nvim"
+    dest: "{{ home_dir }}/.local/bin/nvim"
+    state: link
+    force: true
+
+- name: Clone the Neovim config
+  ansible.builtin.git:
+    repo: "{{ nvim_config_repo }}"
+    dest: "{{ nvim_config_dir }}"
+    version: "{{ nvim_config_version }}"
+    update: false
+
+- name: Install plugins at the versions in lazy-lock.json
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      revs() { for d in "$HOME"/.local/share/nvim/lazy/*/; do git -C "$d" rev-parse HEAD 2>/dev/null; done | sort | sha1sum; }
+      before=$(revs)
+      nvim --headless "+Lazy! restore" +qa >/dev/null 2>&1
+      [ "$before" = "$(revs)" ] || echo ANSIBLE_CHANGED
+    executable: /bin/bash
+  environment: "{{ nvim_env }}"
+  register: nvim_lazy
+  changed_when: "'ANSIBLE_CHANGED' in nvim_lazy.stdout"
+
+# lazy.nvim bootstraps itself from its newest commit and rewrites the lockfile
+# entry; pin it back so the config repo stays clean.
+- name: Read lazy-lock.json
+  ansible.builtin.slurp:
+    src: "{{ nvim_config_dir }}/lazy-lock.json"
+  register: nvim_lock
+
+- name: Pin lazy.nvim to the lockfile commit
+  vars:
+    lazy_commit: "{{ (nvim_lock.content | b64decode | from_json)['lazy.nvim'].commit }}"
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      cd "$HOME/.local/share/nvim/lazy/lazy.nvim"
+      if [ "$(git rev-parse HEAD)" != "{{ lazy_commit }}" ]; then
+        git checkout -q "{{ lazy_commit }}" && echo ANSIBLE_CHANGED
+      fi
+    executable: /bin/bash
+  register: nvim_lazy_pin
+  changed_when: "'ANSIBLE_CHANGED' in nvim_lazy_pin.stdout"
+
+- name: Undo the lockfile change if lazy.nvim's own entry is the only diff
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      cd "{{ nvim_config_dir }}"
+      git diff --quiet -- lazy-lock.json && exit 0
+      others=$(git diff -U0 -- lazy-lock.json | { grep -E '^[+-] ' || true; } | { grep -v '"lazy.nvim"' || true; })
+      if [ -n "$others" ]; then
+        echo "lazy-lock.json has other local changes; leaving it alone"
+      else
+        git checkout -- lazy-lock.json && echo ANSIBLE_CHANGED
+      fi
+    executable: /bin/bash
+  register: nvim_lock_restore
+  changed_when: "'ANSIBLE_CHANGED' in nvim_lock_restore.stdout"
+
+- name: Create the helper script directory
+  ansible.builtin.file:
+    path: "{{ home_dir }}/.local/share/dotfiles-ansible"
+    state: directory
+    mode: "0755"
+
+- name: Copy the headless install script
+  ansible.builtin.copy:
+    src: nvim-install.lua
+    dest: "{{ home_dir }}/.local/share/dotfiles-ansible/nvim-install.lua"
+    mode: "0644"
+
+- name: Install language servers, formatters, linters and parsers
+  ansible.builtin.command:
+    cmd: nvim --headless -c "luafile {{ home_dir }}/.local/share/dotfiles-ansible/nvim-install.lua"
+    chdir: "{{ home_dir }}"
+  environment: "{{ nvim_env | combine({'ANSIBLE_MASON_LSPS': nvim_lsps | to_json, 'ANSIBLE_TS_PARSERS': nvim_ts_parsers | to_json}) }}"
+  register: nvim_tools
+  changed_when: "'ANSIBLE_CHANGED' in nvim_tools.stdout"
+
+- name: Install OmniSharp (C#)
+  when: toolchain_dotnet | bool
+  block:
+    - name: Create the OmniSharp directory
+      ansible.builtin.file:
+        path: "{{ omnisharp_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Download OmniSharp {{ omnisharp_version }}
+      ansible.builtin.unarchive:
+        src: "https://github.com/OmniSharp/omnisharp-roslyn/releases/download/{{ omnisharp_version }}/omnisharp-linux-{{ omnisharp_arch }}.tar.gz"
+        dest: "{{ omnisharp_dir }}"
+        remote_src: true
+        creates: "{{ omnisharp_dir }}/OmniSharp"
+
+    - name: Link omnisharp into ~/.local/bin
+      ansible.builtin.file:
+        src: "{{ omnisharp_dir }}/OmniSharp"
+        dest: "{{ home_dir }}/.local/bin/omnisharp"
+        state: link
+        force: true

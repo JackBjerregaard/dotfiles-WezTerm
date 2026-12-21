@@ -1,0 +1,54 @@
+---
+- name: Install clipboard and font tools
+  become: true
+  ansible.builtin.apt:
+    name: [xclip, wl-clipboard, fontconfig, imagemagick]
+    state: present
+  tags: [system]
+
+- name: Create the apt keyring directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+  tags: [system]
+
+- name: Add the WezTerm apt signing key
+  become: true
+  ansible.builtin.get_url:
+    url: https://apt.fury.io/wez/gpg.key
+    dest: /etc/apt/keyrings/wezterm-fury.asc
+    mode: "0644"
+  tags: [system]
+
+- name: Add the WezTerm apt repository
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/wezterm.list
+    content: "deb [signed-by=/etc/apt/keyrings/wezterm-fury.asc] https://apt.fury.io/wez/ * *\n"
+    mode: "0644"
+  register: wezterm_repo
+  tags: [system]
+
+- name: Install WezTerm
+  become: true
+  ansible.builtin.apt:
+    name: wezterm
+    state: present
+    update_cache: "{{ wezterm_repo is changed }}"
+  tags: [system]
+
+- name: Create the Nerd Font directory
+  ansible.builtin.file:
+    path: "{{ home_dir }}/.local/share/fonts/{{ nerd_font }}"
+    state: directory
+    mode: "0755"
+
+- name: Install Nerd Font {{ nerd_font }}
+  ansible.builtin.unarchive:
+    src: "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/{{ nerd_font }}.tar.xz"
+    dest: "{{ home_dir }}/.local/share/fonts/{{ nerd_font }}"
+    remote_src: true
+    creates: "{{ home_dir }}/.local/share/fonts/{{ nerd_font }}/{{ nerd_font }}NerdFontMono-Regular.ttf"
+  notify: Refresh font cache

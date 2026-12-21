@@ -9,3 +9,6 @@ claude/.claude/backups/
 claude/.claude/plans/
 claude/.claude/shell-snapshots/
 claude/.claude/file-history/
+
+# Ansible: real host list stays local
+ansible/inventory.yml

@@ -1,0 +1,33 @@
+---
+base_packages:
+  # build and download tools (lazy.nvim, Mason, treesitter)
+  - git
+  - curl
+  - wget
+  - unzip
+  - tar
+  - gzip
+  - xz-utils
+  - build-essential
+  - locales
+  - bsdutils          # `script`, used by the verify role
+  # shell and terminal
+  - zsh
+  - zsh-autosuggestions
+  - zsh-syntax-highlighting
+  - tmux
+  - stow
+  # CLI tools used by the configs
+  - eza
+  - zoxide
+  - bat
+  - fd-find
+  - ripgrep
+  - fzf
+  - lazygit
+  # Node and Python for language servers and formatters
+  - nodejs
+  - npm
+  - python3
+  - python3-venv
+  - python3-pip
