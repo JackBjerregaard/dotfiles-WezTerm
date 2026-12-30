@@ -1,0 +1,67 @@
+---
+- name: Install base packages
+  become: true
+  ansible.builtin.apt:
+    name: "{{ base_packages
+              + (['golang-go'] if toolchain_go | bool else [])
+              + ([dotnet_package] if toolchain_dotnet | bool else []) }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  tags: [system]
+
+- name: Enable the en_US.UTF-8 locale (the zshrc exports it)
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/locale.gen
+    regexp: '^#?\s*en_US\.UTF-8 UTF-8'
+    line: en_US.UTF-8 UTF-8
+  notify: Generate locales
+  tags: [system]
+
+# The zshrc sources these from Arch-style paths; Ubuntu installs them elsewhere.
+- name: Create the zsh plugin directory the zshrc expects
+  become: true
+  ansible.builtin.file:
+    path: /usr/share/zsh/plugins
+    state: directory
+    mode: "0755"
+  tags: [system]
+
+- name: Link zsh plugins to the paths the zshrc expects
+  become: true
+  ansible.builtin.file:
+    src: "/usr/share/{{ item }}"
+    dest: "/usr/share/zsh/plugins/{{ item }}"
+    state: link
+  loop:
+    - zsh-autosuggestions
+    - zsh-syntax-highlighting
+  tags: [system]
+
+- name: Make zsh the login shell
+  become: true
+  ansible.builtin.user:
+    name: "{{ ansible_facts.user_id }}"
+    shell: /usr/bin/zsh
+  tags: [system]
+
+- name: Flush handlers so the locale exists before zsh is tested
+  ansible.builtin.meta: flush_handlers
+
+- name: Create ~/.local/bin
+  ansible.builtin.file:
+    path: "{{ home_dir }}/.local/bin"
+    state: directory
+    mode: "0755"
+
+# Debian ships these as fdfind and batcat.
+- name: Link fd and bat under their usual names
+  ansible.builtin.file:
+    src: "/usr/bin/{{ item.src }}"
+    dest: "{{ home_dir }}/.local/bin/{{ item.name }}"
+    state: link
+    force: true
+  loop:
+    - { src: fdfind, name: fd }
+    - { src: batcat, name: bat }

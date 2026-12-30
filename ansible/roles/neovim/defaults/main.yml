@@ -1,0 +1,32 @@
+---
+nvim_arch: "{{ 'arm64' if ansible_facts.architecture in ['aarch64', 'arm64'] else 'x86_64' }}"
+nvim_install_dir: "{{ home_dir }}/.local/opt/nvim-{{ nvim_version }}"
+
+# Keep in sync with lua/Jack/plugins/treesitter.lua in the Neovim config.
+nvim_ts_parsers:
+  [python, c, cpp, c_sharp, fsharp, go, gomod, gosum, gowork, html, css,
+   javascript, typescript, lua, bash, json, xml, yaml, sql, make, vim, vimdoc]
+
+# Mason package names for the servers in lua/Jack/plugins/lsp/mason.lua.
+nvim_lsps_core:
+  - pyright
+  - typescript-language-server
+  - html-lsp
+  - css-lsp
+  - emmet-ls
+  - tailwindcss-language-server
+  - sqlls
+  - lua-language-server
+nvim_lsps: "{{ nvim_lsps_core
+               + (['clangd'] if nvim_arch == 'x86_64' else [])
+               + (['gopls'] if toolchain_go | bool else [])
+               + (['fsautocomplete'] if toolchain_dotnet | bool else []) }}"
+
+# Mason's omnisharp entry points at a download that no longer exists
+# (2.0.0 dropped the -net6.0 asset), so it is installed from the release here.
+omnisharp_version: v2.0.0
+omnisharp_arch: "{{ 'arm64' if nvim_arch == 'arm64' else 'x64' }}"
+omnisharp_dir: "{{ home_dir }}/.local/opt/omnisharp-{{ omnisharp_version }}"
+
+nvim_env:
+  PATH: "{{ home_dir }}/.local/bin:{{ home_dir }}/.npm-global/bin:{{ ansible_facts.env.PATH }}"

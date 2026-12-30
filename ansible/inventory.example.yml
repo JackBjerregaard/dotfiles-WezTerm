@@ -1,0 +1,12 @@
+# Copy to inventory.yml (gitignored) and fill in your hosts.
+all:
+  children:
+    servers:
+      hosts:
+        # myserver:
+        #   ansible_host: 203.0.113.10
+        #   ansible_user: jack
+    workstations:
+      hosts:
+        localhost:
+          ansible_connection: local

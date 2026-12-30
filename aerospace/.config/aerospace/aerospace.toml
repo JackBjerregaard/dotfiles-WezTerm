@@ -6,7 +6,7 @@
 # hotkeys live in this one file: AeroSpace has its own key handling, so there is
 # no second daemon and no CGEventTap for hotkeys.
 #
-# Why the switch (see ../../MIGRATION-yabai-to-aerospace.md for the full story):
+# Why the switch from yabai + skhd:
 #
 #   1. SIP is enabled on this machine and is staying that way. yabai needs SIP
 #      partially disabled for its scripting addition, without which it cannot

@@ -1,0 +1,26 @@
+---
+verify_cases_core:
+  a.py: pyright
+  a.lua: lua_ls
+  a.ts: ts_ls
+  a.html: html
+  a.css: cssls
+
+verify_project_files:
+  package.json: "{}\n"
+  go.mod: "module verify\n\ngo 1.22\n"
+  a.py: "x = 1\n"
+  a.lua: "local x = 1\nreturn x\n"
+  a.ts: "const x: number = 1;\nexport { x };\n"
+  a.html: "<p></p>\n"
+  a.css: "a {}\n"
+  a.c: "int main(void) { return 0; }\n"
+  a.go: "package main\n\nfunc main() {}\n"
+  verify.csproj: >-
+    <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType></PropertyGroup></Project>
+  a.cs: "class A { static void Main() {} }\n"
+  fs/verify.fsproj: >-
+    <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+    <ItemGroup><Compile Include="a.fs" /></ItemGroup></Project>
+  fs/a.fs: "let x = 1\n"

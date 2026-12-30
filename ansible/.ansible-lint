@@ -1,0 +1,6 @@
+---
+# Personal setup, not a published collection.
+skip_list:
+  - var-naming[no-role-prefix]    # short register names read better here
+  - latest[git]                   # Oh My Zsh, p10k etc. intentionally track their default branch
+  - command-instead-of-module     # `git init` in a throwaway dir; the git module cannot init

@@ -1,0 +1,36 @@
+---
+# update: false so a re-run never overwrites local, uncommitted changes.
+- name: Clone the dotfiles repo
+  ansible.builtin.git:
+    repo: "{{ dotfiles_repo }}"
+    dest: "{{ dotfiles_dir }}"
+    version: "{{ dotfiles_version }}"
+    update: false
+
+- name: Choose stow packages
+  ansible.builtin.set_fact:
+    dotfiles_stow: "{{ dotfiles_packages | dict2items
+                       | selectattr('key', 'in', ['zsh', 'tmux'] + (['wezterm'] if desktop | bool else []))
+                       | list }}"
+
+- name: Look for existing files stow would conflict with
+  ansible.builtin.stat:
+    path: "{{ home_dir }}/{{ item }}"
+  loop: "{{ dotfiles_stow | map(attribute='value') | flatten }}"
+  register: dotfiles_existing
+
+# e.g. a ~/.zshrc written by a distro or an earlier Oh My Zsh install
+- name: Back up conflicting files to *.pre-dotfiles
+  ansible.builtin.command:
+    cmd: mv "{{ item.stat.path }}" "{{ item.stat.path }}.pre-dotfiles"
+  loop: "{{ dotfiles_existing.results | selectattr('stat.exists') | rejectattr('stat.islnk') | list }}"
+  loop_control:
+    label: "{{ item.stat.path }}"
+  changed_when: true
+
+- name: Stow configs into the home directory
+  ansible.builtin.command:
+    cmd: stow -v -t "{{ home_dir }}" {{ dotfiles_stow | map(attribute='key') | join(' ') }}
+    chdir: "{{ dotfiles_dir }}"
+  register: dotfiles_stow_result
+  changed_when: "'LINK:' in dotfiles_stow_result.stderr"

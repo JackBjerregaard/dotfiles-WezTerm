@@ -1,0 +1,22 @@
+---
+# Defaults suit a headless server. group_vars/workstations.yml turns on the desktop bits.
+
+home_dir: "{{ ansible_facts.env.HOME }}"
+
+dotfiles_repo: https://github.com/JackBjerregaard/dotfiles-WezTerm.git
+dotfiles_version: main
+dotfiles_dir: "{{ home_dir }}/.dotfiles"
+
+nvim_config_repo: https://github.com/JackBjerregaard/neovim-config.git
+nvim_config_version: main
+nvim_config_dir: "{{ home_dir }}/.config/nvim"
+nvim_version: v0.13.0
+
+# WezTerm, Nerd Font, clipboard tools
+desktop: false
+
+# Language toolchains. Node and Python are always installed: the Neovim config
+# needs them for most language servers and formatters.
+toolchain_go: true
+toolchain_dotnet: false       # C#/F# servers and formatters (~1 GB)
+dotnet_package: dotnet-sdk-10.0

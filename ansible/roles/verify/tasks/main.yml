@@ -1,0 +1,110 @@
+---
+# Each check starts the real program the way you would use it.
+
+# `script` gives zsh a real terminal; without one gitstatus (p10k) cannot start.
+- name: Check zsh starts cleanly with its plugins
+  ansible.builtin.shell:
+    cmd: >-
+      TERM=xterm-256color script -qec
+      "zsh -i -c 'whence -w omz p10k _zsh_autosuggest_start _zsh_highlight z; (( \${+functions[zvm_init]} )) && echo zvm: loaded'"
+      /dev/null
+    executable: /bin/bash
+  register: verify_zsh
+  changed_when: false
+  failed_when: >-
+    verify_zsh.rc != 0
+    or verify_zsh.stdout is search('(?i)error|not found|none')
+    or verify_zsh.stdout is not search('zvm: loaded')
+
+- name: Check tmux loads the config and plugins
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      trap 'tmux -L ansible-verify kill-server 2>/dev/null || true' EXIT
+      tmux -L ansible-verify -f "$HOME/.tmux.conf" new-session -d -s verify 'sleep 30'
+      sleep 2
+      echo "prefix=$(tmux -L ansible-verify show -gv prefix)"
+      status=$(tmux -L ansible-verify show -gv status-right)
+      [[ "$status" == *powerkit* ]] && echo "powerkit=loaded"
+    executable: /bin/bash
+  register: verify_tmux
+  changed_when: false
+
+- name: Check the WezTerm config loads
+  ansible.builtin.command: wezterm --config-file "{{ home_dir }}/.wezterm.lua" show-keys
+  register: verify_wezterm
+  changed_when: false
+  when: desktop | bool
+
+- name: Check Neovim parsers and language servers
+  vars:
+    verify_cases: "{{ verify_cases_core
+                      | combine({'a.c': 'clangd'} if ansible_facts.architecture == 'x86_64' else {})
+                      | combine({'a.go': 'gopls'} if toolchain_go | bool else {})
+                      | combine({'a.cs': 'omnisharp', 'fs/a.fs': 'fsautocomplete'} if toolchain_dotnet | bool else {}) }}"
+  block:
+    - name: Create a scratch project
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: nvim-verify.
+      register: verify_dir
+      changed_when: false
+
+    - name: Create the fs subdirectory
+      ansible.builtin.file:
+        path: "{{ verify_dir.path }}/fs"
+        state: directory
+        mode: "0755"
+      changed_when: false
+
+    - name: Make it a git repo (language servers look for a project root)
+      ansible.builtin.command:
+        cmd: git init -q
+        chdir: "{{ verify_dir.path }}"
+      changed_when: false
+
+    - name: Write one file per language
+      ansible.builtin.copy:
+        dest: "{{ verify_dir.path }}/{{ item.key }}"
+        content: "{{ item.value }}"
+        mode: "0644"
+      loop: "{{ verify_project_files | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      changed_when: false
+
+    - name: Copy the verify script
+      ansible.builtin.copy:
+        src: nvim-verify.lua
+        dest: "{{ verify_dir.path }}/.verify.lua"
+        mode: "0644"
+      changed_when: false
+
+    - name: Open each file in Neovim
+      ansible.builtin.command:
+        cmd: nvim --headless -c "luafile {{ verify_dir.path }}/.verify.lua"
+        chdir: "{{ verify_dir.path }}"
+      environment:
+        PATH: "{{ home_dir }}/.local/bin:{{ home_dir }}/.npm-global/bin:{{ ansible_facts.env.PATH }}"
+        ANSIBLE_VERIFY_DIR: "{{ verify_dir.path }}"
+        ANSIBLE_VERIFY_CASES: "{{ verify_cases | to_json }}"
+      register: verify_nvim
+      changed_when: false
+  always:
+    - name: Remove the scratch project
+      ansible.builtin.file:
+        path: "{{ verify_dir.path }}"
+        state: absent
+      when: verify_dir.path is defined
+      changed_when: false
+
+    - name: Show Neovim results
+      ansible.builtin.debug:
+        msg: "{{ verify_nvim.stdout_lines | default(['did not run']) }}"
+
+- name: Summary
+  ansible.builtin.debug:
+    msg:
+      - "zsh:  {{ verify_zsh.stdout_lines | select | map('trim') | join(', ') }}"
+      - "tmux: {{ verify_tmux.stdout_lines | join(', ') }}"
+      - "wezterm: {{ 'config ok' if desktop | bool else 'skipped (not a desktop)' }}"

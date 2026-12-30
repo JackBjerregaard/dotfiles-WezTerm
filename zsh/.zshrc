@@ -15,7 +15,7 @@ export LC_ALL=en_US.UTF-8
 IS_LINUX_TTY=0
 [[ "$TERM" == "linux" ]] && IS_LINUX_TTY=1
 
-# CompSys: Dotnet and Local Binaries
+# Local binaries and npm globals
 export PATH="$HOME/opt/bin:$HOME/.local/bin:$HOME/.npm-global/bin:$PATH"
 
 # =============================================================================
@@ -117,10 +117,8 @@ else
   if [[ -x "/home/linuxbrew/.linuxbrew/bin/brew" ]]; then
     eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
     BREW_PREFIX="/home/linuxbrew/.linuxbrew"
-    export DOTNET_ROOT="/home/linuxbrew/.linuxbrew/opt/dotnet/libexec"
   else
     BREW_PREFIX=""
-    export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
   fi
 
   if grep -qi "microsoft" /proc/version 2>/dev/null && [[ -e "/mnt/c/Users/giaco/.wezterm.lua" ]]; then
@@ -138,8 +136,17 @@ else
   fi
 fi
 
-# Add .NET to PATH
+# .NET: a user install in ~/.dotnet wins, else the install behind `dotnet` on PATH.
+# .NET tools (csharpier, fantomas, fsautocomplete) need DOTNET_ROOT to find the runtime.
+if [[ -z "${DOTNET_ROOT:-}" ]]; then
+  if [[ -x "$HOME/.dotnet/dotnet" ]]; then
+    DOTNET_ROOT="$HOME/.dotnet"
+  elif (( $+commands[dotnet] )); then
+    DOTNET_ROOT="${commands[dotnet]:A:h}"
+  fi
+fi
 if [[ -n "${DOTNET_ROOT:-}" ]]; then
+  export DOTNET_ROOT
   export PATH="$DOTNET_ROOT:$HOME/.dotnet/tools:$PATH"
 fi
 
@@ -183,58 +190,13 @@ if (( IS_LINUX_TTY )) || ! command -v eza >/dev/null 2>&1; then
 else
   alias ls="eza --icons=always"
 fi
-alias sync-wez="cp ~/.wezterm.lua ~/dotfiles/wezterm/.wezterm.lua && echo '✓ WezTerm config synced to dotfiles'"
-alias restart-dots="$HOME/dotfiles/scripts/restart-macos-ui.sh"
-alias restart-wm="$HOME/dotfiles/scripts/restart-macos-ui.sh"
-alias t7-eject="$HOME/dotfiles/scripts/t7-eject.sh"
-
-# --- RISC-V Toolchain (CompSys) ---
-if [[ "$OSTYPE" == "darwin"* ]]; then
-  RISCV_TOOLCHAIN_ROOT="$HOME/Documents/CompSys/CompSys-2025/tools/riscv"
-  RISCV_SIM_BIN_DIR="$HOME/Documents/CompSys/CompSys-2025/tools/riscv-sim"
-else
-  RISCV_TOOLCHAIN_ROOT="$HOME/CompSys-2025/tools/riscv"
-  RISCV_SIM_BIN_DIR="$HOME/CompSys-2025/tools/riscv-sim"
-fi
-
-# Add RISC-V Binaries to Path
-if [[ -d "$RISCV_TOOLCHAIN_ROOT/bin" ]]; then
-  export PATH="$RISCV_TOOLCHAIN_ROOT/bin:$PATH"
-fi
-
-# GCC Alias
-if command -v riscv64-unknown-elf-gcc >/dev/null 2>&1; then
-  alias rv32-gcc="riscv64-unknown-elf-gcc -march=rv32im -mabi=ilp32 -O1 -nostartfiles -nostdlib"
-fi
-
-# RARS Alias
-if [[ "$OSTYPE" == "darwin"* ]]; then
-  alias rars='java -jar ~/Documents/CompSys/rars1_6.jar'
-else
-  alias rars='java -jar ~/CompSys-2025/rars1_5.jar'
-fi
-
-# RISC-V Simulator Setup
-if [[ "$OSTYPE" == "darwin"* ]]; then
-  if [[ "$(uname -m)" == "arm64" ]]; then
-    RISCV_SIM_BIN="$RISCV_SIM_BIN_DIR/sim-mac"
-  else
-    RISCV_SIM_BIN="$RISCV_SIM_BIN_DIR/sim-mac-x86"
-  fi
-  alias riscv-objdump="riscv64-unknown-elf-objdump -d -S"
-else
-  RISCV_SIM_BIN="$RISCV_SIM_BIN_DIR/sim-linux"
-  alias riscv-objdump="riscv32-unknown-elf-objdump -d -S"
-fi
-
-alias riscv-sim="$RISCV_SIM_BIN"
-
-# Helper function to run ELF files
-riscv-run() {
-  local elf="$1"
-  shift || true
-  "$RISCV_SIM_BIN" "$elf" -- "$@"
-}
+# Dotfiles repo: ~/.dotfiles, falling back to the older ~/dotfiles location
+export DOTFILES="$HOME/.dotfiles"
+[[ -d "$DOTFILES" ]] || DOTFILES="$HOME/dotfiles"
+alias sync-wez="cp ~/.wezterm.lua \"\$DOTFILES/wezterm/.wezterm.lua\" && echo '✓ WezTerm config synced to dotfiles'"
+alias restart-dots="\"\$DOTFILES/scripts/restart-macos-ui.sh\""
+alias restart-wm="\"\$DOTFILES/scripts/restart-macos-ui.sh\""
+alias t7-eject="\"\$DOTFILES/scripts/t7-eject.sh\""
 
 # =============================================================================
 # 7. FINAL INIT
@@ -269,12 +231,9 @@ else
   export PATH="$BUN_INSTALL/bin:$PATH"
 
   alias claude-mem='bun "$HOME/.claude/plugins/marketplaces/thedotmack/plugin/scripts/worker-service.cjs"'
-  alias bt-keyboard='bluetoothctl connect EB:A8:C1:B8:E8:72'
-
-  # Homebrew .NET 9 (Linuxbrew) covers both bin and libexec for Fasto when installed.
-  if [[ -d "/home/linuxbrew/.linuxbrew/opt/dotnet@9/libexec" ]]; then
-    export DOTNET_ROOT="/home/linuxbrew/.linuxbrew/opt/dotnet@9/libexec"
-    export PATH="/home/linuxbrew/.linuxbrew/opt/dotnet@9/bin:/home/linuxbrew/.linuxbrew/opt/dotnet@9/libexec:$PATH"
+  # Only on machines with Bluetooth (not servers)
+  if (( $+commands[bluetoothctl] )); then
+    alias bt-keyboard='bluetoothctl connect EB:A8:C1:B8:E8:72'
   fi
 fi
 
@@ -285,32 +244,30 @@ if command -v zoxide >/dev/null 2>&1; then
   alias cd="z"
 fi
 
-# .NET MAUI iOS simulator shortcuts
-alias runmaui17pm="dotnet build -t:Run -f net10.0-ios -p:_DeviceName=:v2:udid=F03379E0-DA04-45D7-8505-6D54A3046859"
-
-# >>> Codex installer >>>
-export PATH="/home/jgsb/.local/bin:$PATH"
-# <<< Codex installer <<<
+# .NET MAUI iOS simulator shortcuts (macOS only)
+[[ "$OSTYPE" == "darwin"* ]] && alias runmaui17pm="dotnet build -t:Run -f net10.0-ios -p:_DeviceName=:v2:udid=F03379E0-DA04-45D7-8505-6D54A3046859"
 
 # opencode
-export PATH=/home/jgsb/.opencode/bin:$PATH
+[[ -d "$HOME/.opencode/bin" ]] && export PATH="$HOME/.opencode/bin:$PATH"
 
 # OpenCode secrets that only exist as Windows user env vars (Feniks token, Azure DevOps PAT).
 # Read them in one PowerShell call, only for vars not already set (skipped entirely once WSLENV shares them).
-_oc_missing=()
-for _v in FENIKS_API_KEY AZURE_DEVOPS_LOCAL_MCP_PAT; do
-  [[ -z "${(P)_v}" ]] && _oc_missing+=("$_v")
-done
-if (( ${#_oc_missing} )); then
-  # stdin from /dev/null + timeout: in a tmux pane the old `< <(powershell.exe ...)` got
-  # suspended (SIGTTIN) and the pane hung forever.
-  _oc_out="$(timeout 10 powershell.exe -NoProfile -Command "'${(j:,:)_oc_missing}'.Split(',') | ForEach-Object { \$_ + '=' + [Environment]::GetEnvironmentVariable(\$_,'User') }" </dev/null 2>/dev/null | tr -d '\r')"
-  while IFS='=' read -r _k _val; do
-    [[ -n "$_k" && -n "$_val" ]] && export "$_k=$_val"
-  done <<< "$_oc_out"
-  unset _oc_out
+if grep -qi microsoft /proc/version 2>/dev/null; then
+  _oc_missing=()
+  for _v in FENIKS_API_KEY AZURE_DEVOPS_LOCAL_MCP_PAT; do
+    [[ -z "${(P)_v}" ]] && _oc_missing+=("$_v")
+  done
+  if (( ${#_oc_missing} )); then
+    # stdin from /dev/null + timeout: in a tmux pane the old `< <(powershell.exe ...)` got
+    # suspended (SIGTTIN) and the pane hung forever.
+    _oc_out="$(timeout 10 powershell.exe -NoProfile -Command "'${(j:,:)_oc_missing}'.Split(',') | ForEach-Object { \$_ + '=' + [Environment]::GetEnvironmentVariable(\$_,'User') }" </dev/null 2>/dev/null | tr -d '\r')"
+    while IFS='=' read -r _k _val; do
+      [[ -n "$_k" && -n "$_val" ]] && export "$_k=$_val"
+    done <<< "$_oc_out"
+    unset _oc_out
+  fi
+  unset _oc_missing _v _k _val
 fi
-unset _oc_missing _v _k _val
 
 # Blank line between the command you ran and its output
 autoload -Uz add-zsh-hook

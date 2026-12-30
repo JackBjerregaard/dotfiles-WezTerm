@@ -1,0 +1,6 @@
+---
+# stow package -> files it links into $HOME
+dotfiles_packages:
+  zsh: [.zshrc, .p10k.zsh]
+  tmux: [.tmux.conf]
+  wezterm: [.wezterm.lua]
