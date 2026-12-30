@@ -43,7 +43,6 @@ for i in {1..9}; do
 		label.padding_right=14 \
 		label.color="$COMMENT" \
 		label.y_offset=-1 \
-		background.color="$BAR_COLOR" \
 		background.padding_left=2 \
 		background.padding_right=2 \
 		click_script="aerospace workspace $i"
@@ -55,10 +54,10 @@ sketchybar --add item spacer.2 left \
 	icon.drawing=off \
 	width=5
 
-sketchybar --add bracket spaces '/space.*/' \
+sketchybar --add bracket spaces '/space\..*/' \
 	--set spaces \
 	background.border_width="$BORDER_WIDTH" \
-	background.border_color="$RED" \
+	background.border_color="$COMMENT" \
 	background.corner_radius="$CORNER_RADIUS" \
 	background.color="$BAR_COLOR" \
 	background.height=26 \

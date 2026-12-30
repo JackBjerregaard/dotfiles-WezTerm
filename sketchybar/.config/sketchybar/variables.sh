@@ -1,18 +1,31 @@
 #!/usr/bin/env sh
 
 # Color Palette
+# Dune (matches the desert wallpaper)
+BLACK=0xff1a1d23
+WHITE=0xffc5ced3
+MAGENTA=0xffa88a96
+BLUE=0xff7f9aab
+CYAN=0xff93b3bc
+GREEN=0xff8f9e80
+YELLOW=0xffd9a066
+ORANGE=0xffd9661f
+RED=0xffe0702a
+BAR_COLOR=0xff0b0d12
+COMMENT=0xff5c666e
+
 # Tokyonight Night
-BLACK=0xff24283b
-WHITE=0xffa9b1d6
-MAGENTA=0xffbb9af7
-BLUE=0xff7aa2f7
-CYAN=0xff7dcfff
-GREEN=0xff9ece6a
-YELLOW=0xffe0af68
-ORANGE=0xffff9e64
-RED=0xfff7768e
-BAR_COLOR=0xff1a1b26
-COMMENT=0xff565f89
+# BLACK=0xff24283b
+# WHITE=0xffa9b1d6
+# MAGENTA=0xffbb9af7
+# BLUE=0xff7aa2f7
+# CYAN=0xff7dcfff
+# GREEN=0xff9ece6a
+# YELLOW=0xffe0af68
+# ORANGE=0xffff9e64
+# RED=0xfff7768e
+# BAR_COLOR=0xff1a1b26
+# COMMENT=0xff565f89
 
 # Tokyonight Day
 # BLACK=0xffe9e9ed

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
 source "$HOME/.config/sketchybar/variables.sh"
 source "$HOME/.config/sketchybar/icon_map.sh"
 

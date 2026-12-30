@@ -116,6 +116,15 @@ gaps.outer.bottom     = 8
 gaps.outer.left       = 8
 gaps.outer.right      = 8
 
+# AeroSpace runs exec commands with a minimal PATH that lacks Homebrew, so
+# `sketchybar` and `aerospace` were "command not found" inside every bind and
+# the bar never updated. Prepend Homebrew explicitly.
+[exec]
+inherit-env-vars = true
+
+[exec.env-vars]
+PATH = '/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}'
+
 # ---------------------------------------------------------------------------
 # Floating windows
 #
@@ -124,6 +133,10 @@ gaps.outer.right      = 8
 # regex (it survives localisation and renames). 1Password is matched by name
 # because it is not currently installed on this machine.
 # ---------------------------------------------------------------------------
+
+[[on-window-detected]]
+if.app-id = 'com.apple.finder'              # Finder
+run = 'layout floating'
 
 [[on-window-detected]]
 if.app-id = 'com.apple.systempreferences'   # System Settings
